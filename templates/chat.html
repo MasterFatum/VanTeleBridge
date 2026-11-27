@@ -174,8 +174,8 @@
         gap: 10px;
         justify-content: center;
         flex-wrap: nowrap;
-        width: 420px;
         height: 52px;
+        margin: 0 auto;
     }
     .controls-row .big-btn {
         width: 200px;
@@ -189,6 +189,12 @@
         border-radius: 10px;
         box-shadow: 0 4px 8px rgba(0,0,0,0.3);
         white-space: nowrap;
+    }
+    .btn-success {
+        background-color: #4caf50;
+    }
+    .btn-success:hover {
+        background-color: #388e3c;
     }
     .chat-container {
         width: 100%;
@@ -580,9 +586,7 @@
     }
 
     function toggleSearch() {
-        if (isSearching) { stopSearch(); }
-        else if (currentTargetSid) { hangup(); }
-        else { startSearch(); }
+        if (!isSearching) { startSearch(); }
     }
 
     function startSearch() {
@@ -590,9 +594,9 @@
         isHangingUp = false;
         if (!localStream) { statusDiv.innerText = t('cameraPermission'); return; }
         statusDiv.innerHTML = `<div class="loading-container">${t('searching')}<span class="loading"></span><span class="loading"></span><span class="loading"></span></div>`;
-        findButton.innerHTML = t('stopSearch');
-        findButton.className = 'btn-danger big-btn';
+        findButton.className = 'btn-success big-btn';
         isSearching = true;
+        document.getElementById('hangupBtn').disabled = false;
         connectAndFindPartner();
     }
 
@@ -603,6 +607,7 @@
         findButton.className = 'btn-default big-btn';
         findButton.disabled = false;
         isSearching = false;
+        document.getElementById('hangupBtn').disabled = true;
     }
 
     function connectAndFindPartner() {
@@ -800,6 +805,10 @@
 
     function hangup() {
         isHangingUp = true;
+        if (isSearching) {
+            stopSearch();
+            return;
+        }
         if (peerConnection) { peerConnection.close(); peerConnection = null; }
         if (socket) {
             socket.emit('hangup', {});
@@ -819,6 +828,7 @@
         remoteSignal.style.display = 'none';
         clearInterval(signalInterval);
         chatMessages.innerHTML = '';
+        isSearching = false;
         findButton.innerHTML = t('search');
         findButton.className = 'btn-default big-btn';
         findButton.disabled = false;
