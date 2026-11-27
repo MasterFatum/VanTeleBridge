@@ -145,16 +145,17 @@
         color: #4fc3f7;
     }
     .country-select {
-        margin: 10px 0;
+        margin: 0;
         padding: 8px 12px;
         font-size: 16px;
-        border-radius: 5px;
+        border-radius: 10px;
         border: none;
         background-color: rgba(255, 255, 255, 0.9);
         color: #333;
         cursor: pointer;
-        max-width: 300px;
-        width: 100%;
+        width: 200px;
+        height: 52px;
+        box-sizing: border-box;
     }
     .country-select:focus {
         outline: none;
@@ -195,6 +196,16 @@
     }
     .btn-success:hover {
         background-color: #388e3c;
+    }
+    .btn-blue {
+        background-color: #1976d2;
+    }
+    .btn-blue:hover {
+        background-color: #1565c0;
+    }
+    .btn-blue:disabled {
+        background-color: #1976d2;
+        opacity: 0.6;
     }
     .chat-container {
         width: 100%;
@@ -327,41 +338,35 @@
             </div>
         </div>
         <div class="controls-under-video">
-            <div style="display: flex; gap: 20px; align-items: flex-start; width: 100%; max-width: 500px;">
-                <div style="width: 200px; flex-shrink: 0;">
-                    <label for="countrySelect" style="display: block; margin-bottom: 5px; font-size: 14px; color: #bbdefb;" data-i18n="countryLabel">Выберите страну для поиска:</label>
-                    <select id="countrySelect" class="country-select">
-                        <option value="any" data-i18n="countryAny">🌍 Любая страна</option>
-                        <option value="am">🇦🇲 Армения</option>
-                        <option value="de">🇩🇪 Германия</option>
-                        <option value="gb">🇬🇧 Великобритания</option>
-                        <option value="ge">🇬🇪 Грузия</option>
-                        <option value="kz">🇰🇿 Казахстан</option>
-                        <option value="cn">🇨🇳 Китай</option>
-                        <option value="lv">🇱🇻 Латвия</option>
-                        <option value="lt">🇱🇹 Литва</option>
-                        <option value="pl">🇵🇱 Польша</option>
-                        <option value="ru">🇷🇺 Россия</option>
-                        <option value="us">🇺🇸 США</option>
-                        <option value="tr">🇹🇷 Турция</option>
-                        <option value="ua">🇺🇦 Украина</option>
-                        <option value="fi">🇫🇮 Финляндия</option>
-                        <option value="fr">🇫🇷 Франция</option>
-                        <option value="ee">🇪🇪 Эстония</option>
-                    </select>
-                </div>
-                <div style="width: 200px; flex-shrink: 0;">
-                    <label for="genderSelect" style="display: block; margin-bottom: 5px; font-size: 14px; color: #bbdefb;" data-i18n="genderLabel">Пол собеседника:</label>
-                    <select id="genderSelect" class="country-select">
-                        <option value="any" data-i18n="genderAny">👤 Любой пол</option>
-                        <option value="male" data-i18n="genderMale">👨 Мужчина</option>
-                        <option value="female" data-i18n="genderFemale">👩 Женщина</option>
-                    </select>
-                </div>
+            <div class="controls-row" style="width: 100%; justify-content: center; gap: 10px;">
+                <select id="countrySelect" class="country-select">
+                    <option value="any" data-i18n="countryAny">🌍 Любая страна</option>
+                    <option value="am">🇦🇲 Армения</option>
+                    <option value="de">🇩🇪 Германия</option>
+                    <option value="gb">🇬🇧 Великобритания</option>
+                    <option value="ge">🇬🇪 Грузия</option>
+                    <option value="kz">🇰🇿 Казахстан</option>
+                    <option value="cn">🇨🇳 Китай</option>
+                    <option value="lv">🇱🇻 Латвия</option>
+                    <option value="lt">🇱🇹 Литва</option>
+                    <option value="pl">🇵🇱 Польша</option>
+                    <option value="ru">🇷🇺 Россия</option>
+                    <option value="us">🇺🇸 США</option>
+                    <option value="tr">🇹🇷 Турция</option>
+                    <option value="ua">🇺🇦 Украина</option>
+                    <option value="fi">🇫🇮 Финляндия</option>
+                    <option value="fr">🇫🇷 Франция</option>
+                    <option value="ee">🇪🇪 Эстония</option>
+                </select>
+                <select id="genderSelect" class="country-select">
+                    <option value="any" data-i18n="genderAny">👤 Любой пол</option>
+                    <option value="male" data-i18n="genderMale">👨 Мужчина</option>
+                    <option value="female" data-i18n="genderFemale">👩 Женщина</option>
+                </select>
             </div>
             <div class="controls-row">
                 <button onclick="toggleSearch()" id="findButton" class="btn-default big-btn" data-i18n="search">🔍 Поиск</button>
-                <button onclick="hangup()" id="hangupBtn" class="btn-danger big-btn" data-i18n="hangup" disabled>📞 Завершить</button>
+                <button onclick="hangup()" id="hangupBtn" class="btn-blue big-btn" data-i18n="hangup" disabled>📞 Завершить</button>
             </div>
             <div class="controls-row">
                 <button onclick="toggleMicrophone()" id="micButton" class="btn-default big-btn" data-i18n="micOn">🎤 Микрофон: Вкл</button>
@@ -597,6 +602,7 @@
         findButton.className = 'btn-success big-btn';
         isSearching = true;
         document.getElementById('hangupBtn').disabled = false;
+        document.getElementById('hangupBtn').className = 'btn-danger big-btn';
         connectAndFindPartner();
     }
 
@@ -608,6 +614,7 @@
         findButton.disabled = false;
         isSearching = false;
         document.getElementById('hangupBtn').disabled = true;
+        document.getElementById('hangupBtn').className = 'btn-blue big-btn';
     }
 
     function connectAndFindPartner() {
@@ -636,6 +643,7 @@
             isSearching = false;
             findButton.disabled = true;
             document.getElementById('hangupBtn').disabled = false;
+            document.getElementById('hangupBtn').className = 'btn-blue big-btn';
         });
 
         socket.on('partner_disconnected', () => {
@@ -647,6 +655,7 @@
             findButton.className = 'btn-default big-btn';
             findButton.disabled = false;
             document.getElementById('hangupBtn').disabled = true;
+            document.getElementById('hangupBtn').className = 'btn-blue big-btn';
             statusDiv.innerText = t('disconnected');
             resetTimer();
             localSignal.style.display = 'none';
@@ -833,6 +842,7 @@
         findButton.className = 'btn-default big-btn';
         findButton.disabled = false;
         document.getElementById('hangupBtn').disabled = true;
+        document.getElementById('hangupBtn').className = 'btn-blue big-btn';
         statusDiv.innerText = t('disconnected');
         resetTimer();
     }
