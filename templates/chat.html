@@ -451,6 +451,7 @@
     translations.ru.genderFemale = "👩 Женщина";
     translations.ru.chatPlaceholder = "Введите сообщение...";
     translations.ru.send = "Отправить";
+    translations.ru.hangup = "📞 Завершить";
 
     translations.en.search = "🔍 Find";
     translations.en.stopSearch = "🛑 Stop Search";
@@ -478,6 +479,7 @@
     translations.en.genderFemale = "Female";
     translations.en.chatPlaceholder = "Type a message...";
     translations.en.send = "Send";
+    translations.en.hangup = "📞 Hang Up";
 
     // Apply translations now that chat-specific ones are added
     applyTranslations();
@@ -615,9 +617,9 @@
             chatPartnerId = data.target;
             startCall(data.target);
             isSearching = false;
-            findButton.innerHTML = t('search');
-            findButton.className = 'btn-default big-btn';
-            findButton.disabled = true;
+            findButton.innerHTML = t('hangup');
+            findButton.className = 'btn-danger big-btn';
+            findButton.disabled = false;
         });
 
         socket.on('partner_disconnected', () => {
