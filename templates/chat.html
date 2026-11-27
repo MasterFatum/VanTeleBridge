@@ -167,20 +167,28 @@
         flex-direction: column;
         align-items: center;
         gap: 10px;
+        height: 240px;
     }
     .controls-row {
         display: flex;
         gap: 10px;
         justify-content: center;
         flex-wrap: nowrap;
-        width: 100%;
+        width: 420px;
+        height: 52px;
+    }
+    .controls-row .big-btn {
+        width: 200px;
+        flex-shrink: 0;
     }
     .big-btn {
         padding: 12px 20px;
-        font-size: 20px;
+        font-size: 16px;
         width: 200px;
+        height: 52px;
         border-radius: 10px;
         box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        white-space: nowrap;
     }
     .chat-container {
         width: 100%;
@@ -276,6 +284,7 @@
         font-size: 12px;
         z-index: 100;
     }
+
     .video-box:-webkit-full-screen, .video-box:fullscreen {
         width: 100vw;
         height: 100vh;
@@ -313,7 +322,7 @@
         </div>
         <div class="controls-under-video">
             <div style="display: flex; gap: 20px; align-items: flex-start; width: 100%; max-width: 500px;">
-                <div style="flex: 1;">
+                <div style="width: 200px; flex-shrink: 0;">
                     <label for="countrySelect" style="display: block; margin-bottom: 5px; font-size: 14px; color: #bbdefb;" data-i18n="countryLabel">Выберите страну для поиска:</label>
                     <select id="countrySelect" class="country-select">
                         <option value="any" data-i18n="countryAny">🌍 Любая страна</option>
@@ -335,7 +344,7 @@
                         <option value="ee">🇪🇪 Эстония</option>
                     </select>
                 </div>
-                <div style="flex: 1;">
+                <div style="width: 200px; flex-shrink: 0;">
                     <label for="genderSelect" style="display: block; margin-bottom: 5px; font-size: 14px; color: #bbdefb;" data-i18n="genderLabel">Пол собеседника:</label>
                     <select id="genderSelect" class="country-select">
                         <option value="any" data-i18n="genderAny">👤 Любой пол</option>
@@ -346,6 +355,9 @@
             </div>
             <div class="controls-row">
                 <button onclick="toggleSearch()" id="findButton" class="btn-default big-btn" data-i18n="search">🔍 Поиск</button>
+                <button onclick="hangup()" id="hangupBtn" class="btn-danger big-btn" data-i18n="hangup" disabled>📞 Завершить</button>
+            </div>
+            <div class="controls-row">
                 <button onclick="toggleMicrophone()" id="micButton" class="btn-default big-btn" data-i18n="micOn">🎤 Микрофон: Вкл</button>
                 <button onclick="toggleRemoteAudio()" id="audioButton" class="btn-default big-btn" data-i18n="soundOn">🔊 Звук: Вкл</button>
             </div>
@@ -426,7 +438,7 @@
 
     // Chat-specific translations (base.html already has common ones)
     translations.ru.search = "🔍 Поиск";
-    translations.ru.stopSearch = "🛑 Завершить поиск";
+    translations.ru.stopSearch = "🛑 Стоп";
     translations.ru.micOn = "🎤 Микрофон: Вкл";
     translations.ru.micOff = "🚫 Микрофон: Выкл";
     translations.ru.soundOn = "🔊 Звук: Вкл";
@@ -454,7 +466,7 @@
     translations.ru.hangup = "📞 Завершить";
 
     translations.en.search = "🔍 Find";
-    translations.en.stopSearch = "🛑 Stop Search";
+    translations.en.stopSearch = "🛑 Stop";
     translations.en.micOn = "🎤 Microphone: On";
     translations.en.micOff = "🚫 Microphone: Off";
     translations.en.soundOn = "🔊 Speaker: On";
@@ -617,9 +629,8 @@
             chatPartnerId = data.target;
             startCall(data.target);
             isSearching = false;
-            findButton.innerHTML = t('hangup');
-            findButton.className = 'btn-danger big-btn';
-            findButton.disabled = false;
+            findButton.disabled = true;
+            document.getElementById('hangupBtn').disabled = false;
         });
 
         socket.on('partner_disconnected', () => {
@@ -630,6 +641,7 @@
             findButton.innerHTML = t('search');
             findButton.className = 'btn-default big-btn';
             findButton.disabled = false;
+            document.getElementById('hangupBtn').disabled = true;
             statusDiv.innerText = t('disconnected');
             resetTimer();
             localSignal.style.display = 'none';
@@ -810,6 +822,7 @@
         findButton.innerHTML = t('search');
         findButton.className = 'btn-default big-btn';
         findButton.disabled = false;
+        document.getElementById('hangupBtn').disabled = true;
         statusDiv.innerText = t('disconnected');
         resetTimer();
     }
