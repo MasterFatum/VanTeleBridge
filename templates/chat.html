@@ -438,6 +438,7 @@
     let startTime = null;
     let isSearching = false;
     let isHangingUp = false;
+    let ignoreOldSocketEvents = false;
     let currentTargetSid = null;
     let signalInterval = null;
     let chatPartnerId = null;
@@ -618,6 +619,7 @@
     }
 
     function connectAndFindPartner() {
+        ignoreOldSocketEvents = false;
         if (socket) { socket.off(); socket.disconnect(); socket = null; }
         socket = io(window.location.origin, { transports: ['polling'], forceNew: true });
         const selectedCountry = document.getElementById('countrySelect').value;
@@ -648,6 +650,15 @@
 
         socket.on('partner_disconnected', () => {
             if (isHangingUp) { isHangingUp = false; return; }
+            ignoreOldSocketEvents = true;
+            isSearching = false;
+            if (socket) {
+                socket.emit('leave_room', { room: socket.id });
+                socket.disconnect();
+                socket.off();
+                socket = null;
+            }
+            socketToCleanup = null;
             if (peerConnection) { peerConnection.close(); peerConnection = null; }
             remoteVideo.style.display = 'none';
             remotePlaceholder.style.display = 'block';
@@ -822,8 +833,8 @@
         if (socket) {
             socket.emit('hangup', {});
             socket.emit('leave_room', { room: socket.id });
-            socket.off();
             socket.disconnect();
+            socket.off();
             socket = null;
         }
         remoteVideo.srcObject = null;
@@ -838,6 +849,13 @@
         clearInterval(signalInterval);
         chatMessages.innerHTML = '';
         isSearching = false;
+        findButton.innerHTML = t('search');
+        findButton.className = 'btn-default big-btn';
+        findButton.disabled = false;
+        document.getElementById('hangupBtn').disabled = true;
+        document.getElementById('hangupBtn').className = 'btn-blue big-btn';
+        statusDiv.innerText = t('disconnected');
+        resetTimer();
         findButton.innerHTML = t('search');
         findButton.className = 'btn-default big-btn';
         findButton.disabled = false;

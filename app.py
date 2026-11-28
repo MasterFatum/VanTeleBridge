@@ -79,16 +79,16 @@ def handle_signal(data):
 
 @socketio.on('disconnect')
 def handle_disconnect():
+    print(f"Client disconnected: {request.sid}")
     global waiting_queue
     waiting_queue = [u for u in waiting_queue if u['sid'] != request.sid]
-    # НЕ отправляем partner_disconnected — это вызывает disconnect от hangup
+    socketio.emit('partner_disconnected')
 
 @socketio.on('hangup')
 def handle_hangup():
     print(f"Hangup от {request.sid}")
-    socketio.emit('partner_disconnected', include_self=False)
+    socketio.emit('partner_disconnected')
     waiting_queue[:] = [u for u in waiting_queue if u['sid'] != request.sid]
-    print(f"Отправлен partner_disconnected")
 
 @socketio.on('chat_message')
 def handle_chat_message(data):
