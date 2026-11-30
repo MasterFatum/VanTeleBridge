@@ -1,12 +1,20 @@
 from flask import Flask, render_template, request
 from flask_socketio import SocketIO, emit
+import redis
+import json
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'secret!'
-socketio = SocketIO(app, cors_allowed_origins='*', async_mode='threading')
+socketio = SocketIO(app, cors_allowed_origins='*', async_mode='eventlet', message_queue='redis://')
 
-# Очередь: [ { sid: ..., country_pref: 'am'|'de'|...|'any', gender_pref: 'male'|'female'|'any' }, ... ]
-waiting_queue = []
+# Redis для хранения очереди и кросс-воркер коммуникации
+redis_client = redis.Redis(host='localhost', port=6379, db=0, decode_responses=True)
+
+# Очередь поиска в Redis
+QUEUE_KEY = 'tuctuc:queue'
+
+# Карта пользователей: sid -> {country_pref, gender_pref}
+USER_MAP_KEY = 'tuctuc:users'
 
 @socketio.on('connect')
 def handle_connect():
@@ -32,16 +40,14 @@ def handle_find_partner(data):
     gender_pref = data.get('gender', 'any')
     sid = request.sid
 
-    # Удаляем, если уже был
-    global waiting_queue
-    waiting_queue = [u for u in waiting_queue if u['sid'] != sid]
-
-    # Добавляем в очередь
-    waiting_queue.append({
-        'sid': sid,
+    # Сохраняем предпочтения пользователя
+    redis_client.hset(USER_MAP_KEY, sid, json.dumps({
         'country_pref': country_pref,
         'gender_pref': gender_pref
-    })
+    }))
+
+    # Добавляем в очередь
+    redis_client.lpush(QUEUE_KEY, sid)
 
     # Уведомляем пользователя
     emit('status', 'Поиск собеседника...')
@@ -53,22 +59,37 @@ def are_compatible(user1, user2):
     return country_match and gender_match
 
 def find_match():
-    if len(waiting_queue) < 2:
+    # Получаем всех пользователей из очереди
+    queue = redis_client.lrange(QUEUE_KEY, 0, -1)
+    if len(queue) < 2:
         return
 
-    for i in range(len(waiting_queue)):
-        for j in range(i + 1, len(waiting_queue)):
-            u1 = waiting_queue[i]
-            u2 = waiting_queue[j]
-            if are_compatible(u1, u2):
-                # Удаляем из очереди
-                del waiting_queue[j]
-                del waiting_queue[i]
+    # Берём двух первых
+    sid1 = queue[-1]
+    sid2 = queue[-2]
 
-                # Соединяем
-                socketio.emit('connect_with', {'target': u2['sid']}, room=u1['sid'])
-                socketio.emit('connect_with', {'target': u1['sid']}, room=u2['sid'])
-                return
+    user1_data = json.loads(redis_client.hget(USER_MAP_KEY, sid1))
+    user2_data = json.loads(redis_client.hget(USER_MAP_KEY, sid2))
+
+    if not are_compatible(user1_data, user2_data):
+        return
+
+    # Удаляем из очереди
+    redis_client.lrem(QUEUE_KEY, 1, sid1)
+    redis_client.lrem(QUEUE_KEY, 1, sid2)
+
+    # Удаляем из карты
+    redis_client.hdel(USER_MAP_KEY, sid1, sid2)
+
+    # Соединяем — отправляем обоим с информацией о партнёре
+    socketio.emit('connect_with', {
+        'client1': sid1,
+        'client2': sid2
+    }, room=sid1)
+    socketio.emit('connect_with', {
+        'client1': sid1,
+        'client2': sid2
+    }, room=sid2)
 
 @socketio.on('signal')
 def handle_signal(data):
@@ -80,15 +101,17 @@ def handle_signal(data):
 @socketio.on('disconnect')
 def handle_disconnect():
     print(f"Client disconnected: {request.sid}")
-    global waiting_queue
-    waiting_queue = [u for u in waiting_queue if u['sid'] != request.sid]
+    # Удаляем из очереди и карты
+    redis_client.lrem(QUEUE_KEY, 1, request.sid)
+    redis_client.hdel(USER_MAP_KEY, request.sid)
     socketio.emit('partner_disconnected')
 
 @socketio.on('hangup')
 def handle_hangup():
     print(f"Hangup от {request.sid}")
     socketio.emit('partner_disconnected')
-    waiting_queue[:] = [u for u in waiting_queue if u['sid'] != request.sid]
+    redis_client.lrem(QUEUE_KEY, 1, request.sid)
+    redis_client.hdel(USER_MAP_KEY, request.sid)
 
 @socketio.on('chat_message')
 def handle_chat_message(data):

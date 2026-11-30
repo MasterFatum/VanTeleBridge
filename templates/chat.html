@@ -635,17 +635,17 @@
         socket.on('signal', (data) => { handleSignal(data); });
 
         socket.on('connect_with', (data) => {
+            const partnerSid = data.client1 === socket.id ? data.client2 : data.client1;
             statusDiv.innerText = t('found');
             timerDiv.style.display = 'block';
             chatContainer.style.display = 'flex';
             startTimer();
-            currentTargetSid = data.target;
-            chatPartnerId = data.target;
-            startCall(data.target);
+            currentTargetSid = partnerSid;
+            chatPartnerId = partnerSid;
+            startCall(partnerSid);
             isSearching = false;
             findButton.disabled = true;
             document.getElementById('hangupBtn').disabled = false;
-            document.getElementById('hangupBtn').className = 'btn-blue big-btn';
         });
 
         socket.on('partner_disconnected', () => {
@@ -742,8 +742,17 @@
         try {
             const offer = await peerConnection.createOffer();
             await peerConnection.setLocalDescription(offer);
-            socket.emit('signal', { target: targetSid, payload: { type: 'offer', sdp: offer } });
-        } catch (err) { }
+            // Отправляем offer после полной инициализации peerConnection
+            setTimeout(() => {
+                socket.emit('signal', { target: targetSid, payload: { type: 'offer', sdp: peerConnection.localDescription } });
+                // Retry если answer не пришёл
+                setTimeout(() => {
+                    if (peerConnection && peerConnection.iceConnectionState !== 'connected') {
+                        socket.emit('signal', { target: targetSid, payload: { type: 'offer', sdp: peerConnection.localDescription } });
+                    }
+                }, 2000);
+            }, 500);
+        } catch (err) { console.error('Offer error:', err); }
     }
 
     async function handleSignal(data) {
@@ -754,7 +763,15 @@
                 await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.sdp));
                 const answer = await peerConnection.createAnswer();
                 await peerConnection.setLocalDescription(answer);
-                socket.emit('signal', { target: currentTargetSid, payload: { type: 'answer', sdp: answer } });
+                setTimeout(() => {
+                    socket.emit('signal', { target: currentTargetSid, payload: { type: 'answer', sdp: peerConnection.localDescription } });
+                    // Retry answer если не дошёл
+                    setTimeout(() => {
+                        if (peerConnection && peerConnection.iceConnectionState !== 'connected') {
+                            socket.emit('signal', { target: currentTargetSid, payload: { type: 'answer', sdp: peerConnection.localDescription } });
+                        }
+                    }, 2000);
+                }, 500);
             } else if (signal.type === 'answer') {
                 await peerConnection.setRemoteDescription(new RTCSessionDescription(signal.sdp));
             } else if (signal.type === 'ice') {
