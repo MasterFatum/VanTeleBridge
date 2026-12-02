@@ -123,8 +123,14 @@ def find_match():
         sid1 = queue[-1]
         sid2 = queue[-2]
 
-        user1_data = json.loads(redis_client.hget(USER_MAP_KEY, sid1))
-        user2_data = json.loads(redis_client.hget(USER_MAP_KEY, sid2))
+        user1_raw = redis_client.hget(USER_MAP_KEY, sid1)
+        user2_raw = redis_client.hget(USER_MAP_KEY, sid2)
+
+        if not user1_raw or not user2_raw:
+            return
+
+        user1_data = json.loads(user1_raw)
+        user2_data = json.loads(user2_raw)
 
         if not are_compatible(user1_data, user2_data):
             return
