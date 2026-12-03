@@ -621,7 +621,7 @@
     function connectAndFindPartner() {
         ignoreOldSocketEvents = false;
         if (socket) { socket.off(); socket.disconnect(); socket = null; }
-        socket = io(window.location.origin, { transports: ['polling'], forceNew: true });
+        socket = io(window.location.origin, { transports: ['polling'] });
         const selectedCountry = document.getElementById('countrySelect').value;
         const selectedGender = document.getElementById('genderSelect').value;
 
