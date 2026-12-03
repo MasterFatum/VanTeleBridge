@@ -133,6 +133,14 @@ def handle_chat_message(data):
         socketio.emit('chat_message', {'text': text}, room=target, include_self=False)
 
 
+@socketio.on('chat_message')
+def handle_chat_message(data):
+    target = data.get('target')
+    text = data.get('text')
+    if target:
+        emit('chat_message', {'text': text}, to=target, include_self=False)
+        print(f"Чат сообщение к {target}: {text}")
+
 @app.route('/')
 def chat():
     return render_template('chat.html', active_page='home')
