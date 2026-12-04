@@ -677,8 +677,6 @@
         });
 
         socket.on('chat_message', (data) => { addChatMessage(data.text, false); });
-
-        socket.emit('find_partner', { country: selectedCountry, gender: selectedGender });
     }
 
     function startTimer() {

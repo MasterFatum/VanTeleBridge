@@ -118,7 +118,7 @@ def handle_disconnect():
 
 
 @socketio.on('hangup')
-def handle_hangup():
+def handle_hangup(data):
     print(f"Hangup от {request.sid}")
     socketio.emit('partner_disconnected')
     redis_client.lrem(QUEUE_KEY, 1, request.sid)
